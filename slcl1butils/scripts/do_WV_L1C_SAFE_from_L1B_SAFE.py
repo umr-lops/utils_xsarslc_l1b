@@ -1,6 +1,7 @@
 import argparse
 import logging
 import os
+import re
 import pdb
 import time
 import warnings
@@ -415,6 +416,11 @@ def get_l1c_filepath(
         substr = safe_file_l1c.split("_")[3][6:] + "T" + safe_file_l1c.split("_")[4]
         logging.debug("substr ASAR : %s", substr)
         datedt_start_safe = datetime.strptime(substr, "%Y%m%dT%H%M%S")
+    elif "SAR_WVI" in safe_file_l1c:
+            # 1PNPDE20101116_021451
+            substr = safe_file_l1c.split("_")[3][6:] + "T" + safe_file_l1c.split("_")[4]
+            logging.debug("substr ERS : %s", substr)
+            datedt_start_safe = datetime.strptime(substr, "%Y%m%dT%H%M%S")
     else:
         raise ValueError("SAFE product not handle: %s" % safe_file_l1c)
     l1c_full_path = os.path.join(
@@ -427,6 +433,31 @@ def get_l1c_filepath(
     if makedir:
         os.makedirs(os.path.dirname(l1c_full_path), 0o0775, exist_ok=True)
     return l1c_full_path, l1b_product_version
+
+
+# ---------------------------------------------------------------------------
+# Attribute helpers
+# ---------------------------------------------------------------------------
+# Matches "Level-1B", "Level 1B", "Level1B", "L1B" (case-insensitive),
+# not preceded/followed by another alphanumeric character.
+_L1B_PATTERN = re.compile(r"(?<![A-Za-z0-9])(Level[-_ ]?1|L1)B(?![A-Za-z0-9])", re.IGNORECASE)
+
+def _l1b_title_to_l1c(title):
+    """
+    Convert a L1B dataset title into its L1C equivalent
+    (e.g. 'Level-1B' -> 'Level-1C', 'L1B' -> 'L1C').
+
+    Args:
+        title (str): L1B dataset title.
+
+    Returns:
+        str: title with the processing level replaced by L1C.
+    """
+    def _replace(match):
+        # Keep the original spelling (prefix and case of the 'B'), only swap B -> C
+        return match.group(1) + ("c" if match.group(0)[-1].islower() else "C")
+
+    return _L1B_PATTERN.sub(_replace, title)
 
 
 def save_l1c_to_netcdf(l1c_full_path, ds_intra, productid_L1C, productid_L1B):
@@ -448,6 +479,11 @@ def save_l1c_to_netcdf(l1c_full_path, ds_intra, productid_L1C, productid_L1B):
     # Arranging & saving Results
     # Building the output datatree
     ds_intra = netcdf_compliant(ds_intra)
+
+    # Update the dataset title: L1B -> L1C (generic to all missions)
+    if isinstance(ds_intra.attrs.get("title"), str):
+        ds_intra.attrs["title"] = _l1b_title_to_l1c(ds_intra.attrs["title"])
+
     ds_intra.attrs["version_l1butils"] = slcl1butils.__version__
     ds_intra.attrs["L1C_product_version"] = productid_L1C
     ds_intra.attrs["processor"] = __file__
@@ -459,7 +495,9 @@ def save_l1c_to_netcdf(l1c_full_path, ds_intra, productid_L1C, productid_L1B):
     ds_intra.close()
     logging.debug("output file written successfully: %s", l1c_full_path)
 
-
+# ---------------------------------------------------------------------------
+# Main
+# ---------------------------------------------------------------------------
 def main():
     """
 
