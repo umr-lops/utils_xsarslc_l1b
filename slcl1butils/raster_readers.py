@@ -2,7 +2,7 @@ import datetime
 
 import numpy as np
 import xarray as xr
-
+import rioxarray
 from slcl1butils.utils import url_get
 
 
@@ -213,10 +213,35 @@ def gebco(gebco_files):
         ]
     )
 
-
 # list available rasters as a pandas dataframe
 # available_rasters = pd.DataFrame(columns=['resource', 'read_function', 'get_function'])
 # available_rasters.loc['gebco'] = [None, gebco, glob.glob]
 # available_rasters.loc['ecmwf_0100_1h'] = [None, ecmwf_0100_1h, bind(resource_strftime, ..., step=1)]
 # available_rasters.loc['ecmwf_0125_1h'] = [None, ecmwf_0125_1h, bind(resource_strftime, ..., step=1)]
 # available_rasters.loc['hwrf_0015_3h'] = [None, hwrf_0015_3h, bind(resource_strftime, ..., step=3)]
+
+def era5_1h(fname, date):
+    """
+    """
+    str_time = datetime.datetime.strftime(date, "%Y-%m-%d-T%H:%M:%S.000000000")
+    
+    era5_ds = xr.open_dataset(fname, chunks={"longitude": 500, "latitude": 500})
+
+    era5_ds = (
+        era5_ds.sel(valid_time=str_time)
+        .drop_vars(["valid_time"])
+        .rename({"longitude": "x", "latitude": "y"})
+        .set_coords(["x", "y"])
+    )
+
+    era5_ds["x"] = era5_ds.x.compute()
+    era5_ds["y"] = era5_ds.y.compute()
+
+    # dataset is lon [0, 360], make it [-180,180]
+    era5_ds = _to_lon180(era5_ds)
+
+    # era5_ds.attrs["time"] = datetime.datetime.fromisoformat(era5_ds.attrs["date"])
+
+    era5_ds.rio.write_crs("EPSG:4326", inplace=True)
+
+    return era5_ds

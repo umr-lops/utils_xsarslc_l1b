@@ -61,3 +61,27 @@ B20:
   tag: https://github.com/umr-lops/utils_xsarslc_l1b/
   ancillary_raster_dataset: ["ecmwf_0100_1h", "ww3_global_cciseastate"]
   original_purpose: "produce some WV L1C in the new format 1 SAFE-SLC->XSP 1B->XSP 1C: 2 nc XSP (follow ENVISAT format)"
+B21:
+  xspec-config: tiles3.5km
+  mode: WV
+  mission: ERS-2
+  conda-env: 
+  docker-image:
+  singularity-image:
+  variables2drop: ["var_xspectra_0tau", "xspectra_0tau_Re", "xspectra_0tau_Im"]
+  crop_xspectra:
+    rg: 0.15
+    az: 0.15
+  add_ww3spectra: False
+  tag: https://github.com/umr-lops/utils_xsarslc_l1b/
+  ancillary_raster_dataset: ["ww3_global_cciseastate", "era5"]
+  original_purpose: "dev/test for ERS"
+  auxilliary_dataset:
+    ww3_global_cciseastate: # 1hourly and 0.5deg, generated dec 2024
+      step: 1
+      pattern: "/scale/project/wave/WW3/PROJECT/CCI/RUNS/GLOB-30M/%Y/FIELD_NC/CCI_WW3-GLOB-30M_%Y%m.nc"
+      name: "ww3_global_cciseastate"
+    era5:
+      step: 1
+      pattern: "/reference/ref-ecmwf/ERA5/%Y/%m/era5_pressure-levels_%Y%m%d.nc"
+      name: "era5"

@@ -22,7 +22,7 @@ def raster_cropping_in_polygon_bounding_box(poly_tile, raster_ds, enlarge=True, 
     lat_range = [lat1, lat2]
 
     # ensure dims ordering
-    raster_ds = raster_ds.transpose("y", "x")
+    raster_ds = raster_ds.transpose(..., "y", "x")
 
     # ensure coords are increasing ( for RectBiVariateSpline )
     for coord in ["x", "y"]:
